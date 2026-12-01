@@ -83,3 +83,36 @@
 .lastMsg {
   scroll-initial-target: nearest;
 }
+
+/* ---- Dentro del modal de la oferta: resumen a la izquierda y
+   chat a la derecha. En móvil se apilan: resumen arriba, chat abajo. */
+.modalLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+  gap: var(--cds-space-5);
+  align-items: start;
+}
+
+.modalLeft {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cds-space-4);
+  min-width: 0;
+}
+
+.modalRight {
+  min-width: 0;
+}
+
+.modalChatList {
+  max-height: 460px;
+}
+
+@media (max-width: 900px) {
+  .modalLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .modalChatList {
+    max-height: 380px;
+  }
+}

@@ -32,6 +32,9 @@
 .sm { max-width: 380px; }
 .md { max-width: 520px; }
 .lg { max-width: 720px; }
+/* Ancho para el chat de la orden dentro del modal de la oferta:
+   resumen a la izquierda y chat a la derecha. */
+.xl { max-width: 1060px; }
 
 .header {
   display: flex;

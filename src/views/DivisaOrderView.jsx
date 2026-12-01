@@ -23,6 +23,7 @@ import {
   FINAL_ORDER_STATUSES,
 } from '../lib/orders.js';
 import { userLabelOf } from '../lib/auth.js';
+import { cn } from '../ds/utils.js';
 import styles from './DivisaOrderView.module.css';
 
 /**
@@ -80,7 +81,7 @@ function defaultAmounts(offer) {
   };
 }
 
-export default function DivisaOrderView({ offer, das, recibes, goToMarket, goToTrader, user, onRequireLogin, takeKey = 0 }) {
+export default function DivisaOrderView({ offer, das, recibes, goToMarket, goToTrader, user, onRequireLogin, takeKey = 0, layout = 'page', resumeOrderId = null, onOrderCreated, onOpenFullScreen }) {
   const propOffer = offer || defaultOffer();
   const defaults = defaultAmounts(propOffer);
   const propDas = das && Number(das.amount) > 0 ? das : defaults.das;
@@ -169,7 +170,10 @@ export default function DivisaOrderView({ offer, das, recibes, goToMarket, goToT
   // Arranque: retoma la orden guardada si sigue abierta y es de esta
   // cuenta; si no, crea una. Sin sesión no se crea ni se retoma nada.
   // Si la entrada es una toma explícita (takeKey nuevo), se crea la
-  // orden de ESA oferta aunque haya otra abierta guardada.
+  // orden de ESA oferta aunque haya otra abierta guardada. Si llega
+  // resumeOrderId (abrir en pantalla completa desde el modal), esa
+  // orden manda sobre todo lo demás y se retoma aunque el takeKey sea
+  // el de su toma.
   const lastTakeKeyRef = useRef(0);
   useEffect(() => {
     if (!user) return undefined;
@@ -179,6 +183,19 @@ export default function DivisaOrderView({ offer, das, recibes, goToMarket, goToT
     (async () => {
       try {
         setOrderError(false);
+        if (resumeOrderId) {
+          const resumed = await fetchOrder(resumeOrderId).catch(() => null);
+          if (cancelled) return;
+          if (
+            resumed
+            && resumed.segment === 'divisa'
+            && resumed.taker_user_id === user.id
+            && !FINAL_ORDER_STATUSES.includes(resumed.status)
+          ) {
+            setOrder(resumed);
+            return;
+          }
+        }
         let savedId = null;
         try { savedId = window.localStorage.getItem(ORDER_KEY); } catch { /* sin almacenamiento */ }
         const existing = !isExplicitTake && savedId ? await fetchOrder(savedId).catch(() => null) : null;
@@ -202,7 +219,13 @@ export default function DivisaOrderView({ offer, das, recibes, goToMarket, goToT
     // Al montar, al reintentar, cuando la sesión llega y en cada
     // toma explícita.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bootKey, user, takeKey]);
+  }, [bootKey, user, takeKey, resumeOrderId]);
+
+  // La orden creada (o retomada) se comunica hacia arriba para que el
+  // padre pueda reabrirla en pantalla completa sin crear otra.
+  useEffect(() => {
+    if (order?.id) onOrderCreated?.(order.id);
+  }, [order?.id]);
 
   // Sondeo de la orden y su chat cada 5 s, pausado en segundo plano
   // (Modern Web Guidance: efficient-background-processing).
@@ -322,6 +345,18 @@ export default function DivisaOrderView({ offer, das, recibes, goToMarket, goToT
   };
 
   if (!user) {
+    const gate = (
+      <Card>
+        <div className={styles.actions}>
+          <Text>
+            Para tomar una orden necesitas entrar con tu cuenta: la orden y su chat quedan
+            guardados a tu nombre, no en este navegador.
+          </Text>
+          <Button size="lg" onClick={onRequireLogin}>Entrar a Coob</Button>
+        </div>
+      </Card>
+    );
+    if (layout === 'modal') return gate;
     return (
       <main className="shell">
         <div className={styles.head}>
@@ -331,15 +366,7 @@ export default function DivisaOrderView({ offer, das, recibes, goToMarket, goToT
           </div>
           <Button variant="ghost" size="sm" onClick={goToMarket}>Volver al mercado</Button>
         </div>
-        <Card>
-          <div className={styles.actions}>
-            <Text>
-              Para tomar una orden necesitas entrar con tu cuenta: la orden y su chat quedan
-              guardados a tu nombre, no en este navegador.
-            </Text>
-            <Button size="lg" onClick={onRequireLogin}>Entrar a Coob</Button>
-          </div>
-        </Card>
+        {gate}
       </main>
     );
   }
@@ -347,6 +374,227 @@ export default function DivisaOrderView({ offer, das, recibes, goToMarket, goToT
   const status = order?.status || 'created';
   const pill = PILL[status];
   const chatClosed = status === 'completed' || status === 'cancelled';
+
+  // Bloques reutilizables: la vista de página los ordena como hasta
+  // ahora; el modo modal los reordena con el resumen a la izquierda
+  // y el chat a la derecha.
+  const summaryCardBlock = (
+    <Card>
+      <div className={styles.cardHead}>
+        <TraderCell
+          trader={trader}
+          href={`/crypto/perfil/${activeOffer.advertiser_name}`}
+          onClick={goToTrader ? (e) => { e.preventDefault(); goToTrader(activeOffer.advertiser_name); } : undefined}
+        />
+        <TradeStatusPill status={pill.status} label={pill.label} />
+      </div>
+      <OrderSummary
+        title="Resumen de la orden"
+        rows={[
+          { label: 'Das', value: `${numFmt.format(activeDas.amount)} ${activeDas.code} · ${dasMethod}` },
+          { label: 'Recibes', value: `${numFmt.format(activeRecibes.amount)} ${activeRecibes.code} · ${recibesMethod}` },
+          { label: 'Tasa', value: `1 ${activeOffer.buy_currency} = ${rateFmt.format(activeOffer.price)} ${activeOffer.sell_currency}` },
+          { label: 'Garantía', value: 'Sin garantía · acuerdo directo' },
+          { label: 'Cuenta', value: takerLabel },
+          { label: 'Referencia', value: `DIV-${activeOffer.id}` },
+        ]}
+        total={`${numFmt.format(activeRecibes.amount)} ${activeRecibes.code}`}
+      />
+    </Card>
+  );
+
+  const progressBlock = (
+    <Card>
+      <Heading level="h3" className={styles.cardTitle}>Progreso</Heading>
+      <StepProgress steps={STEPS} current={STEP_INDEX[status]} />
+    </Card>
+  );
+
+  const ratingBlock = status === 'completed' ? (
+    <Panel title={`Valorar a ${activeOffer.advertiser_name}`}>
+      {order.rating_stars ? (
+        <div className={styles.actions}>
+          <RatingStars value={order.rating_stars} size={26} />
+          <Text>
+            Valoraste a {activeOffer.advertiser_name} con {order.rating_stars} de 5.
+            {order.rating_comment ? ` «${order.rating_comment}»` : ''}
+          </Text>
+          <Text tone="muted">Tu valoración quedó guardada en la orden y suma a su reputación.</Text>
+        </div>
+      ) : (
+        <div className={styles.actions}>
+          <Text tone="muted">¿Cómo fue el cambio con {activeOffer.advertiser_name}?</Text>
+          <RatingStars value={stars} size={30} onRate={setStars} />
+          <Textarea
+            label="Comentario (opcional)"
+            rows={3}
+            placeholder="Puntual, buen trato, pago rápido…"
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+          />
+          <Button size="lg" disabled={!stars || busy} loading={busy} onClick={submitRating}>Enviar valoración</Button>
+        </div>
+      )}
+    </Panel>
+  ) : null;
+
+  const actionsBlock = (
+    <Card>
+      <div className={styles.actions}>
+        {actionError && (
+          <Alert variant="danger" title="Algo falló">
+            {actionError}
+          </Alert>
+        )}
+        {status === 'created' && !confirmingCancel && (
+          <>
+            <Button size="lg" loading={busy} onClick={markPaid}>Marcar como pagado</Button>
+            <Text size="body-sm" tone="muted">
+              Pulsa solo cuando hayas entregado los {numFmt.format(activeDas.amount)} {activeDas.code} por {dasMethod}.
+              En Divisa no hay garantía que retenga los fondos: la reputación del anunciante es la protección.
+            </Text>
+            <Button variant="ghost" size="sm" className={styles.resetBtn} onClick={() => setConfirmingCancel(true)}>
+              Cancelar orden
+            </Button>
+          </>
+        )}
+        {status === 'created' && confirmingCancel && (
+          <>
+            <Alert variant="warning" title="¿Cancelar esta orden?">
+              Todavía no marcas el pago; si ya entregaste el dinero,
+              no la canceles: espera la confirmación en el chat.
+            </Alert>
+            <div className={styles.confirmButtons}>
+              <Button variant="danger" loading={busy} onClick={cancelOrder}>Sí, cancelar</Button>
+              <Button variant="secondary" onClick={() => setConfirmingCancel(false)}>Seguir con la orden</Button>
+            </div>
+          </>
+        )}
+        {status === 'paid' && (
+          <>
+            <Button size="lg" loading={busy} onClick={confirmReceived}>Confirmar recepción</Button>
+            <Text size="body-sm" tone="muted">
+              Confirma solo cuando tengas los {numFmt.format(activeRecibes.amount)} {activeRecibes.code} en tu mano
+              o en tu cuenta, nunca por una captura en el chat.
+            </Text>
+          </>
+        )}
+        {status === 'completed' && (
+          <Text>Orden completada. Recibiste {numFmt.format(activeRecibes.amount)} {activeRecibes.code}.</Text>
+        )}
+        {status === 'cancelled' && (
+          <>
+            <Alert variant="danger" title="Orden cancelada">
+              No se entregó ningún pago.
+            </Alert>
+            <Button variant="secondary" onClick={goToMarket}>Volver al mercado</Button>
+          </>
+        )}
+        <Text size="body-sm" tone="muted" className={styles.note}>
+          Orden y chat reales, guardados en tu cuenta ({takerLabel}). El pago se entrega
+          fuera de la plataforma: Coob no retiene fondos en Divisa.
+        </Text>
+        {(status === 'completed' || status === 'cancelled') && (
+          <Button variant="ghost" size="sm" onClick={startNewOrder} className={styles.resetBtn}>
+            Nueva orden
+          </Button>
+        )}
+      </div>
+    </Card>
+  );
+
+  const chatBlock = (
+    <Panel title={`Chat con ${activeOffer.advertiser_name}`} className={styles.chatPanel}>
+      <div
+        className={cn(styles.chatList, layout === 'modal' && styles.modalChatList)}
+        ref={chatListRef}
+        role="log"
+        aria-live="polite"
+        aria-label="Mensajes de la orden"
+      >
+        {messages.map((m, i) => {
+          if (m.kind === 'system' || m.author === 'system') {
+            return (
+              <ChatMessage key={m.id} variant="system" time={msgTime(m.created_at)}>
+                {m.body}
+              </ChatMessage>
+            );
+          }
+          const own = m.author === takerRole;
+          return (
+            <ChatMessage
+              key={m.id}
+              variant={own ? 'outgoing' : 'incoming'}
+              author={own ? 'Tú' : activeOffer.advertiser_name}
+              time={msgTime(m.created_at)}
+              status={own ? 'sent' : undefined}
+              className={i === messages.length - 1 ? styles.lastMsg : undefined}
+            >
+              {m.body}
+            </ChatMessage>
+          );
+        })}
+      </div>
+      <ChatComposer
+        value={draft}
+        onChange={setDraft}
+        onSend={sendChat}
+        onAttach={() => fileRef.current?.click()}
+        placeholder={chatClosed ? 'La orden está cerrada' : 'Escribe un mensaje…'}
+      />
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*,.pdf"
+        hidden
+        onChange={onAttachFile}
+        aria-hidden="true"
+        tabIndex={-1}
+      />
+    </Panel>
+  );
+
+  // Dentro del modal de la oferta (layout="modal"): el chat se abre en
+  // el mismo modal, con el resumen de la orden a la izquierda y el chat
+  // a la derecha. La vista de página (/divisa/orden) sigue igual y
+  // sirve para retomar la orden y para la pantalla completa.
+  if (layout === 'modal') {
+    if (!order && !orderError) {
+      return (
+        <Card>
+          <Text tone="muted">Creando tu orden…</Text>
+        </Card>
+      );
+    }
+    if (orderError) {
+      return (
+        <Card>
+          <div className={styles.actions}>
+            <Alert variant="danger" title="No se pudo abrir la orden">
+              El servidor de órdenes no respondió. Tu cuenta está bien; es la conexión con las órdenes.
+            </Alert>
+            <Button variant="secondary" onClick={() => setBootKey((k) => k + 1)}>Reintentar</Button>
+          </div>
+        </Card>
+      );
+    }
+    return (
+      <div className={styles.modalLayout}>
+        <div className={styles.modalLeft}>
+          {summaryCardBlock}
+          {progressBlock}
+          {ratingBlock}
+          {actionsBlock}
+          {onOpenFullScreen && (
+            <Button variant="ghost" size="sm" onClick={onOpenFullScreen} className={styles.resetBtn}>
+              Abrir en pantalla completa
+            </Button>
+          )}
+        </div>
+        <div className={styles.modalRight}>{chatBlock}</div>
+      </div>
+    );
+  }
 
   return (
     <main className="shell">
@@ -379,174 +627,13 @@ export default function DivisaOrderView({ offer, das, recibes, goToMarket, goToT
       {order && (
         <div className={styles.grid}>
           <div className={styles.col}>
-            <Card>
-              <div className={styles.cardHead}>
-                <TraderCell
-                  trader={trader}
-                  href={`/crypto/perfil/${activeOffer.advertiser_name}`}
-                  onClick={goToTrader ? (e) => { e.preventDefault(); goToTrader(activeOffer.advertiser_name); } : undefined}
-                />
-                <TradeStatusPill status={pill.status} label={pill.label} />
-              </div>
-              <OrderSummary
-                title="Resumen de la orden"
-                rows={[
-                  { label: 'Das', value: `${numFmt.format(activeDas.amount)} ${activeDas.code} · ${dasMethod}` },
-                  { label: 'Recibes', value: `${numFmt.format(activeRecibes.amount)} ${activeRecibes.code} · ${recibesMethod}` },
-                  { label: 'Tasa', value: `1 ${activeOffer.buy_currency} = ${rateFmt.format(activeOffer.price)} ${activeOffer.sell_currency}` },
-                  { label: 'Garantía', value: 'Sin garantía · acuerdo directo' },
-                  { label: 'Cuenta', value: takerLabel },
-                  { label: 'Referencia', value: `DIV-${activeOffer.id}` },
-                ]}
-                total={`${numFmt.format(activeRecibes.amount)} ${activeRecibes.code}`}
-              />
-            </Card>
-
-            <Card>
-              <Heading level="h3" className={styles.cardTitle}>Progreso</Heading>
-              <StepProgress steps={STEPS} current={STEP_INDEX[status]} />
-            </Card>
-
-            {status === 'completed' && (
-              <Panel title={`Valorar a ${activeOffer.advertiser_name}`}>
-                {order.rating_stars ? (
-                  <div className={styles.actions}>
-                    <RatingStars value={order.rating_stars} size={26} />
-                    <Text>
-                      Valoraste a {activeOffer.advertiser_name} con {order.rating_stars} de 5.
-                      {order.rating_comment ? ` «${order.rating_comment}»` : ''}
-                    </Text>
-                    <Text tone="muted">Tu valoración quedó guardada en la orden y suma a su reputación.</Text>
-                  </div>
-                ) : (
-                  <div className={styles.actions}>
-                    <Text tone="muted">¿Cómo fue el cambio con {activeOffer.advertiser_name}?</Text>
-                    <RatingStars value={stars} size={30} onRate={setStars} />
-                    <Textarea
-                      label="Comentario (opcional)"
-                      rows={3}
-                      placeholder="Puntual, buen trato, pago rápido…"
-                      value={comment}
-                      onChange={(e) => setComment(e.target.value)}
-                    />
-                    <Button size="lg" disabled={!stars || busy} loading={busy} onClick={submitRating}>Enviar valoración</Button>
-                  </div>
-                )}
-              </Panel>
-            )}
-
-            <Card>
-              <div className={styles.actions}>
-                {actionError && (
-                  <Alert variant="danger" title="Algo falló">
-                    {actionError}
-                  </Alert>
-                )}
-                {status === 'created' && !confirmingCancel && (
-                  <>
-                    <Button size="lg" loading={busy} onClick={markPaid}>Marcar como pagado</Button>
-                    <Text size="body-sm" tone="muted">
-                      Pulsa solo cuando hayas entregado los {numFmt.format(activeDas.amount)} {activeDas.code} por {dasMethod}.
-                      En Divisa no hay garantía que retenga los fondos: la reputación del anunciante es la protección.
-                    </Text>
-                    <Button variant="ghost" size="sm" className={styles.resetBtn} onClick={() => setConfirmingCancel(true)}>
-                      Cancelar orden
-                    </Button>
-                  </>
-                )}
-                {status === 'created' && confirmingCancel && (
-                  <>
-                    <Alert variant="warning" title="¿Cancelar esta orden?">
-                      Todavía no marcas el pago; si ya entregaste el dinero,
-                      no la canceles: espera la confirmación en el chat.
-                    </Alert>
-                    <div className={styles.confirmButtons}>
-                      <Button variant="danger" loading={busy} onClick={cancelOrder}>Sí, cancelar</Button>
-                      <Button variant="secondary" onClick={() => setConfirmingCancel(false)}>Seguir con la orden</Button>
-                    </div>
-                  </>
-                )}
-                {status === 'paid' && (
-                  <>
-                    <Button size="lg" loading={busy} onClick={confirmReceived}>Confirmar recepción</Button>
-                    <Text size="body-sm" tone="muted">
-                      Confirma solo cuando tengas los {numFmt.format(activeRecibes.amount)} {activeRecibes.code} en tu mano
-                      o en tu cuenta, nunca por una captura en el chat.
-                    </Text>
-                  </>
-                )}
-                {status === 'completed' && (
-                  <Text>Orden completada. Recibiste {numFmt.format(activeRecibes.amount)} {activeRecibes.code}.</Text>
-                )}
-                {status === 'cancelled' && (
-                  <>
-                    <Alert variant="danger" title="Orden cancelada">
-                      No se entregó ningún pago.
-                    </Alert>
-                    <Button variant="secondary" onClick={goToMarket}>Volver al mercado</Button>
-                  </>
-                )}
-                <Text size="body-sm" tone="muted" className={styles.note}>
-                  Orden y chat reales, guardados en tu cuenta ({takerLabel}). El pago se entrega
-                  fuera de la plataforma: Coob no retiene fondos en Divisa.
-                </Text>
-                {(status === 'completed' || status === 'cancelled') && (
-                  <Button variant="ghost" size="sm" onClick={startNewOrder} className={styles.resetBtn}>
-                    Nueva orden
-                  </Button>
-                )}
-              </div>
-            </Card>
+            {summaryCardBlock}
+            {progressBlock}
+            {ratingBlock}
+            {actionsBlock}
           </div>
 
-          <Panel title={`Chat con ${activeOffer.advertiser_name}`} className={styles.chatPanel}>
-            <div
-              className={styles.chatList}
-              ref={chatListRef}
-              role="log"
-              aria-live="polite"
-              aria-label="Mensajes de la orden"
-            >
-              {messages.map((m, i) => {
-                if (m.kind === 'system' || m.author === 'system') {
-                  return (
-                    <ChatMessage key={m.id} variant="system" time={msgTime(m.created_at)}>
-                      {m.body}
-                    </ChatMessage>
-                  );
-                }
-                const own = m.author === takerRole;
-                return (
-                  <ChatMessage
-                    key={m.id}
-                    variant={own ? 'outgoing' : 'incoming'}
-                    author={own ? 'Tú' : activeOffer.advertiser_name}
-                    time={msgTime(m.created_at)}
-                    status={own ? 'sent' : undefined}
-                    className={i === messages.length - 1 ? styles.lastMsg : undefined}
-                  >
-                    {m.body}
-                  </ChatMessage>
-                );
-              })}
-            </div>
-            <ChatComposer
-              value={draft}
-              onChange={setDraft}
-              onSend={sendChat}
-              onAttach={() => fileRef.current?.click()}
-              placeholder={chatClosed ? 'La orden está cerrada' : 'Escribe un mensaje…'}
-            />
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/*,.pdf"
-              hidden
-              onChange={onAttachFile}
-              aria-hidden="true"
-              tabIndex={-1}
-            />
-          </Panel>
+          {chatBlock}
         </div>
       )}
     </main>
