@@ -14,7 +14,7 @@ import { Button } from '../ds/components/Button/Button.jsx';
 const CARDS = [
   { title: 'Stablecoins', text: 'USDT, USAT, USDC, EURC, PYUSD, ZLUSD y OUSD.' },
   { title: 'Fiat', text: 'CUP, USD, EUR, MXN y CAD.' },
-  { title: 'Métodos de pago', text: 'Efectivo, Transferencia Bancaria, PayPal, Zelle, Etecsa, Clásica, Qvapay y TropiPay.' },
+  { title: 'Métodos de pago', text: 'Efectivo, Transferencia Bancaria, PayPal, Zelle, Recarga móvil, Tarjeta prepago, Qvapay y Billetera digital.' },
 ];
 
 function HomeCards() {
@@ -35,7 +35,7 @@ export function HomeMain() {
     <main className="home-page">
       <section className="home-hero">
         <Heading level="h1">Compra y vende stablecoins entre personas</Heading>
-        <Text tone="muted">peetoo es una demostración de mercado P2P: sin cuentas, sin dinero real y con datos de muestra.</Text>
+        <Text tone="muted">Coob es una demostración de mercado P2P para Latinoamérica: sin cuentas, sin dinero real y con datos de muestra. La experiencia se personaliza según el país desde el que accedas.</Text>
         <div className="home-cta-row">
           <Button size="lg" onClick={() => { window.location.href = 'https://app.peetoo.pages.dev/crypto/'; }}>Ir al mercado</Button>
         </div>

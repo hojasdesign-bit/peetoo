@@ -204,7 +204,7 @@ export const fmtUsd = (n) => n.toLocaleString('es-ES', { minimumFractionDigits: 
 // Métodos de retiro (tabla de la documentación, vigentes 2026-10-20).
 // fields: claves exactas del working_data, con su tipo y ejemplo.
 // Países de la selección de método de retiro (el panel del widget):
-// Cuba sale por defecto; Estados Unidos agrupa Zelle, transferencia
+// Latinoamérica sale por defecto; Estados Unidos agrupa Zelle, transferencia
 // en EE. UU. y SWIFT. El campo `country` de cada método lo ubica.
 // Cryptos con las que se puede pagar el retiro: stablecoins en USD (1:1),
 // así el monto en crypto equivale al monto en USD para la comisión y el
@@ -221,7 +221,7 @@ export const QVAPAY_PAY_CRYPTOS = [
 
 // Cadenas (blockchains) para pagar con crypto: cada cadena ofrece las
 // stablecoins que existen en ella. BNB Chain sale por defecto: es la
-// que más se usa en Cuba. Al cambiar de cadena, la crypto se ajusta a
+// que más se usa en Latinoamérica. Al cambiar de cadena, la crypto se ajusta a
 // la primera de esa cadena si la elegida no existe en ella.
 export const QVAPAY_PAY_CHAINS = [
   { code: 'BSC', label: 'BNB Chain', cryptos: ['USDT', 'USDC', 'ZLUSD'] },
@@ -237,14 +237,14 @@ export const QVAPAY_PAY_CHAINS = [
 // Fiats que se pueden recibir (la tarjeta CUP es la única vía para CUP).
 export const QVAPAY_RECEIVE_FIATS = [
   { code: 'USD', label: 'Dólar estadounidense' },
-  { code: 'CUP', label: 'Peso cubano' },
+  { code: 'CUP', label: 'Peso local' },
 ];
 
-// Tasa de conversión USD→CUP para el estimado (ancla elTOQUE, como Divisa).
+// Tasa de conversión USD→CUP para el estimado (ancla de referencia, como Divisa).
 export const QVAPAY_CUP_RATE = 890;
 
 export const QVAPAY_COUNTRIES = [
-  { code: 'CU', label: 'Cuba' },
+  { code: 'CU', label: 'Latinoamérica' },
   { code: 'US', label: 'Estados Unidos' },
 ];
 
@@ -253,7 +253,7 @@ export const QVAPAY_METHODS = [
     tick: 'USDCASH',
     country: 'CU',
     fiat: 'USD',
-    label: 'Efectivo en Cuba',
+    label: 'Efectivo en Latinoamérica',
     short: 'Efectivo',
     kind: 'cash',
     min: 50,
@@ -263,7 +263,7 @@ export const QVAPAY_METHODS = [
     fields: [
       { key: 'Nombre y Apellidos', type: 'text', placeholder: 'Yanelis Pérez Rodríguez' },
       { key: 'Carnet de Identidad', type: 'number', placeholder: '85010112345', hint: '11 dígitos' },
-      { key: 'Nro de Celular', type: 'phone', placeholder: '+5355512345', hint: 'Con C mayúscula, tal cual' },
+      { key: 'Nro de Celular', type: 'phone', placeholder: '+525512345678', hint: 'Con C mayúscula, tal cual' },
       { key: 'Dirección', type: 'text', placeholder: 'Calle Martí #123 e/ Céspedes y Maceo, Reparto Centro' },
       { key: 'Provincia', type: 'select-province', placeholder: 'Elige la provincia' },
       { key: 'Municipio', type: 'select-municipality', placeholder: 'Elige el municipio' },
@@ -273,68 +273,68 @@ export const QVAPAY_METHODS = [
     tick: 'BANK_CUP',
     country: 'CU',
     fiat: 'CUP',
-    label: 'Tarjeta CUP',
-    short: 'CUP',
+    label: 'Tarjeta en moneda local',
+    short: 'Moneda local',
     kind: 'card',
     min: 1,
     feeOut: 10,
     feeOutFixed: null,
-    feeNote: 'La tarjeta tiene que ser CUP',
+    feeNote: 'La tarjeta tiene que ser en moneda local',
     fields: [
       { key: 'Nombre y Apellidos', type: 'text', placeholder: 'Yanelis Pérez Rodríguez' },
       { key: 'Nro de tarjeta', type: 'number', placeholder: '9227 0699 1234 5678', hint: '16 dígitos' },
-      { key: 'Nro de celular', type: 'phone', placeholder: '+5355512345', hint: 'Con c minúscula, tal cual' },
+      { key: 'Nro de celular', type: 'phone', placeholder: '+525512345678', hint: 'Con c minúscula, tal cual' },
     ],
   },
   {
     tick: 'BANK_MLC',
     country: 'CU',
     fiat: 'USD',
-    label: 'Tarjeta MLC',
-    short: 'MLC',
+    label: 'Tarjeta en divisa',
+    short: 'Divisa',
     kind: 'card',
     min: 1,
     feeOut: 15,
     feeOutFixed: null,
-    feeNote: 'La tarjeta tiene que ser MLC',
+    feeNote: 'La tarjeta tiene que ser en divisa',
     fields: [
       { key: 'Nombre y Apellidos', type: 'text', placeholder: 'Yanelis Pérez Rodríguez' },
       { key: 'Nro de tarjeta', type: 'number', placeholder: '9227 0699 1234 5678', hint: '16 dígitos' },
-      { key: 'Nro de celular', type: 'phone', placeholder: '+5355512345', hint: 'Con c minúscula, tal cual' },
+      { key: 'Nro de celular', type: 'phone', placeholder: '+525512345678', hint: 'Con c minúscula, tal cual' },
     ],
   },
   {
     tick: 'CLASICA',
     country: 'CU',
     fiat: 'USD',
-    label: 'Tarjeta Clásica',
-    short: 'Clásica',
+    label: 'Tarjeta prepago USD',
+    short: 'Prepago USD',
     kind: 'card',
     min: 1,
     feeOut: 2.5,
     feeOutFixed: null,
-    feeNote: 'La tarjeta tiene que ser Clásica',
+    feeNote: 'La tarjeta tiene que ser prepago en dólares',
     fields: [
       { key: 'Nombre y Apellidos', type: 'text', placeholder: 'Yanelis Pérez Rodríguez' },
       { key: 'Nro de tarjeta', type: 'number', placeholder: '9227 0699 1234 5678', hint: '16 dígitos' },
-      { key: 'Nro de celular', type: 'phone', placeholder: '+5355512345', hint: 'Con c minúscula, tal cual' },
+      { key: 'Nro de celular', type: 'phone', placeholder: '+525512345678', hint: 'Con c minúscula, tal cual' },
     ],
   },
   {
     tick: 'TROPICAL',
     country: 'CU',
     fiat: 'USD',
-    label: 'Tarjeta Tropical',
-    short: 'Tropical',
+    label: 'Tarjeta prepago local',
+    short: 'Prepago local',
     kind: 'card',
     min: 1,
     feeOut: 5,
     feeOutFixed: null,
-    feeNote: 'Prepago en USD (también vale BANDECPREPAGO)',
+    feeNote: 'Tarjeta prepago en moneda local',
     fields: [
       { key: 'Nombre y Apellidos', type: 'text', placeholder: 'Yanelis Pérez Rodríguez' },
       { key: 'Nro de tarjeta', type: 'number', placeholder: '9227 0699 1234 5678', hint: '16 dígitos' },
-      { key: 'Nro de celular', type: 'phone', placeholder: '+5355512345', hint: 'Con c minúscula, tal cual' },
+      { key: 'Nro de celular', type: 'phone', placeholder: '+525512345678', hint: 'Con c minúscula, tal cual' },
     ],
   },
   {
@@ -408,7 +408,7 @@ export const QVAPAY_SAVED_CONTACTS = [
     details: {
       'Nombre y Apellidos': 'Yanelis Pérez Rodríguez',
       'Carnet de Identidad': '85010112345',
-      'Nro de Celular': '+5355512345',
+      'Nro de Celular': '+525512345678',
       'Dirección': 'Calle Martí #123 e/ Céspedes y Maceo, Reparto Centro',
       'Provincia': 'Villa Clara',
       'Municipio': 'Santa Clara',
@@ -420,7 +420,7 @@ export const QVAPAY_SAVED_CONTACTS = [
     details: {
       'Nombre y Apellidos': 'Luis Fernández Gómez',
       'Nro de tarjeta': '9227069987654321',
-      'Nro de celular': '+5355512345',
+      'Nro de celular': '+525512345678',
     },
   },
   {

@@ -15,7 +15,7 @@
  *   pero un anunciante puede querer hacer una rebaja (vender más
  *   barato o pagar más para atraer), así que un grupo con el spread
  *   invertido o tocado solo avisa, con los ids, y no bloquea.
- *   Los tiles sin ofertas y los duplicados (legítimos por la ex-MLC)
+ *   Los tiles sin ofertas y los duplicados (legítimos por la divisa)
  *   también son avisos.
  *
  * Uso: npm run check-data   (o: node scripts/check-data.mjs)
@@ -44,23 +44,23 @@ const { OFFERS, PAYMENT_DETAILS } = new Function(...Object.keys(stubs), body)(..
 
 const CRYPTOS = ['USDT', 'USAT', 'USDC', 'EURC', 'PYUSD', 'ZLUSD', 'OUSD'];
 const FIATS = ['CUP', 'USD', 'EUR', 'MXN', 'CAD'];
-const METHODS = ['Efectivo', 'PayPal', 'Transferencia Bancaria', 'Zelle', 'Etecsa', 'Clásica', 'Qvapay', 'TropiPay'];
+const METHODS = ['Efectivo', 'PayPal', 'Transferencia Bancaria', 'Zelle', 'Recarga móvil', 'Tarjeta prepago', 'Qvapay', 'Billetera digital'];
 const CHAINS = ['BNB Chain', 'Polygon', 'Base', 'Arbitrum', 'Optimism'];
 // Solo para estas fiats vale cada método restringido.
 const METHOD_FIATS = {
-  Etecsa: ['CUP'],
-  'Clásica': ['USD'],
+  'Recarga móvil': ['CUP'],
+  'Tarjeta prepago': ['USD'],
   Qvapay: ['USD'],
-  TropiPay: ['USD'],
+  'Billetera digital': ['USD'],
 };
 // Tiles método+moneda del menú «Comprar fiat» (App.jsx, fiatDropdown).
 // Un tile sin ofertas es un aviso, no un error: el menú lo tolera.
 const TILES = [
   ['Efectivo', 'CUP'], ['Efectivo', 'USD'], ['Zelle', 'USD'],
   ['PayPal', 'USD'], ['PayPal', 'EUR'], ['PayPal', 'MXN'], ['PayPal', 'CAD'],
-  ['Transferencia Bancaria', 'CUP'], ['Etecsa', 'CUP'],
-  ['Clásica', 'USD'], ['Transferencia Bancaria', 'USD'],
-  ['Qvapay', 'USD'], ['TropiPay', 'USD'],
+  ['Transferencia Bancaria', 'CUP'], ['Recarga móvil', 'CUP'],
+  ['Tarjeta prepago', 'USD'], ['Transferencia Bancaria', 'USD'],
+  ['Qvapay', 'USD'], ['Billetera digital', 'USD'],
 ];
 
 const errors = [];
@@ -77,7 +77,7 @@ for (const o of OFFERS) {
   if (o.side !== 'buy' && o.side !== 'sell') err(`${tag}: side inválido (${o.side})`);
   if (!CRYPTOS.includes(o.buy_currency)) err(`${tag}: crypto desconocida (${o.buy_currency})`);
   if (!FIATS.includes(o.sell_currency)) err(`${tag}: fiat desconocida (${o.sell_currency})`);
-  if (o.sell_currency === 'MLC') err(`${tag}: MLC no es una moneda, es el ticker de USD por Transferencia`);
+  if (o.sell_currency === 'MLC') err(`${tag}: MLC no es una moneda válida en las ofertas`);
   if (!METHODS.includes(o.payment_method)) err(`${tag}: método desconocido (${o.payment_method})`);
   if (!(o.price > 0)) err(`${tag}: precio no positivo (${o.price})`);
   if (!(o.available > 0)) err(`${tag}: disponible no positivo (${o.available})`);

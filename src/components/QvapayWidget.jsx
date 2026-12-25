@@ -8,7 +8,7 @@ import usatIcon from '../assets/coins/usat.svg';
 import pyusdIcon from '../assets/coins/pyusd.svg';
 import ousdIcon from '../assets/coins/ousd.svg';
 import { usdgPng } from '../assets/coins/usdg.js';
-import cuFlag from '../assets/flags/cu.svg';
+import latamFlag from '../assets/flags/latam.svg';
 import usFlag from '../assets/flags/us.svg';
 import bscIcon from '../assets/chains/bsc.svg';
 import ethIcon from '../assets/chains/eth.svg';
@@ -60,7 +60,7 @@ const METHOD_ICON = {
 };
 
 // Bandera circular por país (selector del panel de métodos).
-const COUNTRY_FLAG = { CU: cuFlag, US: usFlag };
+const COUNTRY_FLAG = { CU: latamFlag, US: usFlag };
 
 // Logos de las cryptos con las que se paga y fotos de las fiats que se reciben.
 const PAY_CRYPTO_ICON = { USDT: usdtIcon, USDC: usdcIcon, USAT: usatIcon, PYUSD: pyusdIcon, ZLUSD: zelleIcon, OUSD: ousdIcon, USDG: usdgPng };
@@ -120,7 +120,7 @@ export default function QvapayWidget({ variant = 'list' }) {
   const [step, setStep] = React.useState(1);
   const [done, setDone] = React.useState(false);
   const [methodOverlay, setMethodOverlay] = React.useState(false);
-  // País del panel de métodos: Cuba sale por defecto; Estados Unidos
+  // País del panel de métodos: Latinoamérica sale por defecto; Estados Unidos
   // agrupa Zelle, transferencia en EE. UU. y SWIFT.
   const [methodCountry, setMethodCountry] = React.useState('CU');
   const [countryOverlay, setCountryOverlay] = React.useState(false);
@@ -128,7 +128,7 @@ export default function QvapayWidget({ variant = 'list' }) {
   const [payCrypto, setPayCrypto] = React.useState('USDT');
   const [receiveFiat, setReceiveFiat] = React.useState('USD');
   // Cadena con la que se paga: BNB Chain por defecto (la que más se usa
-  // en Cuba); su selección es una píldora en el panel «Pagar con», como
+  // en Latinoamérica); su selección es una píldora en el panel «Pagar con», como
   // la del país en el panel de métodos.
   const [payChain, setPayChain] = React.useState('BSC');
   const [chainOverlay, setChainOverlay] = React.useState(false);
@@ -177,7 +177,7 @@ export default function QvapayWidget({ variant = 'list' }) {
   const generalReceive = method.tick === 'USDCASH' && zone
     ? Math.max(0, Math.floor((amountNum - totalFee) / 5) * 5)
     : Math.max(0, amountNum - totalFee);
-  // Lo que se recibe, en la fiat elegida (CUP = USD x tasa elTOQUE).
+  // Lo que se recibe, en la fiat elegida (CUP = USD x tasa de referencia).
   const receiveAmount = receiveFiat === 'CUP' ? generalReceive * QVAPAY_CUP_RATE : generalReceive;
 
   const fieldsValid = method.fields.every((f) => fieldOk(f, details[f.key]));

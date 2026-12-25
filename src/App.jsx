@@ -39,8 +39,6 @@ import ousdIcon from './assets/coins/ousd.svg';
 import eurcIcon from './assets/coins/eurc.svg';
 import zelleIcon from './assets/coins/zelle.svg';
 import paypalIcon from './assets/coins/paypal.svg';
-import tropipayIcon from './assets/coins/tropipay.svg';
-import etecsaIcon from './assets/coins/etecsa.svg';
 import usatIcon from './assets/coins/usat.svg';
 import { cupPng, usdPng, eurPng, mxnPng, cadPng } from './assets/coins/fiat-images.js';
 import placeholderGenericIcon from './assets/coins/placeholder-generic.svg';
@@ -98,7 +96,7 @@ const abbrevNum = (n) => {
 const uniq = (arr) => [...new Set(arr)].sort();
 // Tiempo promedio de finalización por anunciante, en minutos (dato demo,
 // igual que las operaciones y el porcentaje: no viene de las ofertas).
-const AVG_COMPLETION_MIN = { criptoblue: 2, yosusenador: 4, tucambioalpoars: 7, habana_p2p: 3, caribe_crypto: 9 };
+const AVG_COMPLETION_MIN = { criptoblue: 2, yosusenador: 4, tucambioalpoars: 7, latam_p2p: 3, caribe_crypto: 9 };
 const toTrader = (o) => ({
   name: o.advertiser_name,
   verified: o.advertiser_verified,
@@ -135,7 +133,7 @@ export default function App() {
   // tocar los datos ni añadir columnas.
   // Ordenar: precio menor a mayor es el orden actual por defecto.
   const [sortBy, setSortBy] = React.useState('price-asc');
-  const TEST_LOCATIONS = ['La Habana', 'Santiago de Cuba', 'Camagüey', 'Holguín', 'Villa Clara', 'Matanzas'];
+  const TEST_LOCATIONS = ['Ciudad de México', 'Bogotá', 'Buenos Aires', 'Lima', 'Santiago de Chile', 'Caracas'];
   // Por pareja compra/venta (cada par comparte ubicación) para que cada
   // lado tenga las 6 ubicaciones: 7 ofertas de compra y 7 de venta cada una.
   const offerLocation = (o) => TEST_LOCATIONS[Math.floor((o.id - 1) / 2) % TEST_LOCATIONS.length];
@@ -672,12 +670,12 @@ export default function App() {
       { symbol: '$', color: '#006847', label: 'Comprar MXN', code: 'MXNcash', src: mxnPng },
       { symbol: '€', color: '#003399', label: 'Comprar EUR', code: 'EURcash', src: eurPng },
       { symbol: 'T', color: '#3a3a44', label: 'Comprar Transferencia', code: 'CuPdc', method: 'Transferencia Bancaria', currency: 'CUP' },
-      { symbol: 'E', color: '#030364', label: 'Comprar Etecsa', code: 'CuPetec', src: etecsaIcon, method: 'Etecsa', currency: 'CUP' },
+      { symbol: 'R', color: '#030364', label: 'Comprar recarga móvil', code: 'CUPrec', method: 'Recarga móvil', currency: 'CUP' },
       { symbol: '$', color: '#D80621', label: 'Comprar CAD', code: 'CADcash', src: cadPng },
-      { symbol: '$', color: '#2E7D32', label: 'Comprar Clásica', code: 'USDcls', src: usdPng, method: 'Clásica', currency: 'USD' },
-      { symbol: '$', color: '#2E7D32', label: 'Comprar MLC', code: 'MLC', src: usdPng, method: 'Transferencia Bancaria', currency: 'USD' },
+      { symbol: '$', color: '#2E7D32', label: 'Comprar tarjeta prepago', code: 'USDpre', src: usdPng, method: 'Tarjeta prepago', currency: 'USD' },
+      { symbol: '$', color: '#2E7D32', label: 'Comprar divisa', code: 'USDdiv', src: usdPng, method: 'Transferencia Bancaria', currency: 'USD' },
       { symbol: '$', color: '#2E7D32', label: 'Comprar Qvapay', code: 'USDqp', src: usdPng, method: 'Qvapay', currency: 'USD' },
-      { symbol: 'T', color: '#f5cc4e', label: 'Comprar TropiPay', code: 'USDtp', src: tropipayIcon, method: 'TropiPay', currency: 'USD' },
+      { symbol: 'B', color: '#f5cc4e', label: 'Comprar billetera digital', code: 'USDwal', method: 'Billetera digital', currency: 'USD' },
       // Penúltimo tile: quita solo el filtro de fiat (código vacío →
       // rama de etiqueta en onFiatMenuNavigate), sin tocar el resto.
       { symbol: '+', color: '#3a3a44', label: 'Todas las fiat', code: '' },
@@ -707,10 +705,10 @@ export default function App() {
   const fiatFilter = (code) => {
     const coin = fiatDropdown.coins.find((c) => c.code === code) || {};
     // Par del tile si lo trae; si no, moneda = ticker (o su moneda
-    // cash) y método abierto. MLC es el ticker de USD por
-    // Transferencia Bancaria; Etecsa, Clásica, Qvapay, TropiPay y
+    // cash) y método abierto. La divisa es USD por
+    // Transferencia Bancaria; Recarga móvil, Tarjeta prepago, Qvapay, Billetera digital y
     // Zelle ya están aclaradas como métodos.
-    const cashToCurrency = { USDcash: 'USD', CuPcash: 'CUP', EURcash: 'EUR', MXNcash: 'MXN', CADcash: 'CAD', CuPetec: 'CUP', USDcls: 'USD', USDqp: 'USD', USDtp: 'USD' };
+    const cashToCurrency = { USDcash: 'USD', CuPcash: 'CUP', EURcash: 'EUR', MXNcash: 'MXN', CADcash: 'CAD', CUPrec: 'CUP', USDpre: 'USD', USDdiv: 'USD', USDqp: 'USD', USDwal: 'USD' };
     clearFilters();
     // La fiat comprada va en el lado Comprar: campos intercambiados y
     // toggle en Comprar → lado efectivo venta → mismos resultados.
@@ -1392,7 +1390,7 @@ const swapDasMax = orderSide === 'sell' ? (selected?.max_amount ?? 0) / (selecte
             </button>
             <button type="button" className="swapped-card" role="menuitem" onClick={() => goToQvapay()}>
               <span className="swapped-card-title">Enviar</span>
-              <span className="swapped-card-desc">Envía tu cripto a Cuba y retírala en efectivo, tarjeta o Zelle con QvaPay.</span>
+              <span className="swapped-card-desc">Envía tu cripto a Latinoamérica y retírala en efectivo, tarjeta o Zelle con QvaPay.</span>
             </button>
             {/* Enlaces + redes en la columna lateral, como en los otros
                 menús, no en un pie abajo (el pie solo queda en el cajón móvil). */}
@@ -1450,7 +1448,7 @@ const swapDasMax = orderSide === 'sell' ? (selected?.max_amount ?? 0) / (selecte
                 </button>
                 <button type="button" className="swapped-card" onClick={() => goToQvapay()}>
                   <span className="swapped-card-title">Enviar</span>
-                  <span className="swapped-card-desc">Envía tu cripto a Cuba y retírala en efectivo, tarjeta o Zelle con QvaPay.</span>
+                  <span className="swapped-card-desc">Envía tu cripto a Latinoamérica y retírala en efectivo, tarjeta o Zelle con QvaPay.</span>
                 </button>
               </div>
             )}
@@ -1482,7 +1480,7 @@ const swapDasMax = orderSide === 'sell' ? (selected?.max_amount ?? 0) / (selecte
       ) : (
       <main className="shell">
         <Heading level="h1">{marketSegment === 'divisa' ? 'Divisa' : 'Crypto'}</Heading>
-        <Text tone="muted">{marketSegment === 'divisa' ? 'Cambia USD, EUR, CUP y MLC entre personas sin intermediarios.' : 'Compra y vende USDC y USDT directamente entre personas.'}</Text>
+        <Text tone="muted">{marketSegment === 'divisa' ? 'Cambia USD, EUR, CAD y MXN entre personas sin intermediarios.' : 'Compra y vende USDC y USDT directamente entre personas.'}</Text>
 
         <section className="market" aria-label="Ofertas del mercado">
           <div className={isNarrow ? 'filters filters-mobile' : 'filters'}>

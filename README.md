@@ -1,5 +1,11 @@
 # peetoo · App P2P
 
+> **Coob** (antes peetoo) es un proyecto para **Latinoamérica**. Su modo de
+> funcionamiento está **personalizado para cada país**: los métodos de pago,
+> las monedas, las tasas y las vías de retiro se adaptan al país desde el que
+> accede cada usuario. La parte que opera en un país concreto usa las monedas
+> y los métodos de ese país para funcionar allí.
+
 La app P2P de peetoo: mercados de compra y venta entre personas, perfiles
 de anunciante, retiros con QvaPay y la página de compra con Swapped. Todo
 con datos de muestra: no hay login real, ni transacciones reales, ni
@@ -40,7 +46,8 @@ Los menús son mega-paneles que se abren al pasar el ratón en escritorio y
 con acordeón en móvil. Cada selección limpia los filtros y aplica solo lo
 suyo. «Comprar crypto» lista las 7 stablecoins por emisor, «Otras
 monedas» y «Todas las ofertas»; «Comprar fiat» lista los métodos con su
-moneda (efectivo, Zelle, PayPal, Etecsa, Clásica, Qvapay, TropiPay,
+moneda (efectivo, Zelle, PayPal, Recarga móvil, Tarjeta prepago, Qvapay,
+Billetera digital,
 Transferencia) y «Todas las fiat». Los submenús llevan además Blog,
 Glosario y Legal, y «Seguir» con redes de ejemplo.
 
@@ -65,7 +72,7 @@ El mercado de fiat contra fiat: 20 ofertas (10 pares × 2 lados). La
 tabla tiene 5 columnas, sin columna de red blockchain: las dos patas son
 divisas con método + moneda.
 
-Las tasas parten de las anclas de elTOQUE en CUP (USD 890, EUR 970, CAD
+Las tasas parten de las anclas de referencia en CUP (USD 890, EUR 970, CAD
 553,30, MXN 52,69), con +1% en compra y −1% en venta. En la celda de
 precio van dos píldoras de método, una por línea: la de venta junto al
 precio y la de compra junto a «1 {moneda}».
@@ -139,10 +146,10 @@ Página de retiro en `/crypto/qvapay`, como la de Swapped (hero + widget
 altura fija 500px, con el pie de botones fijo abajo. Todo es demo: no
 se envía ningún retiro real.
 
-8 métodos: efectivo, tarjetas CUP/MLC/Clásica/Tropical, Zelle,
+8 métodos: efectivo, tarjetas en moneda local/divisa/prepago, Zelle,
 transferencia en EE. UU. y SWIFT (mínimos $1–$100). La comisión es la
-real de QvaPay y se descuenta del estimado: CUP 10%, MLC 15%, Clásica
-2,5%, Tropical 5%, Zelle 1% ($2 fijos hasta $100), transferencias 2%,
+real de QvaPay y se descuenta del estimado: moneda local 10%, divisa 15%,
+prepago USD 2,5%, prepago local 5%, Zelle 1% ($2 fijos hasta $100), transferencias 2%,
 efectivo $5 fijos por debajo de $100 más el cargo de zona. El efectivo
 se estima por zona (16 provincias, 132 municipios) y el entregado es
 múltiplo de $5.
@@ -183,10 +190,11 @@ término. Legal recoge los 5 apartados del sitio.
 ## Datos de muestra
 
 Todo son datos ficticios: 84 ofertas Crypto y 20 Divisa, 5
-anunciantes, precios de elTOQUE con prima en compra y descuento en
-venta, límites min/max en fiat. Un solo método por oferta. MLC es el
-ticker de USD por Transferencia Bancaria, no una moneda. PayPal no
-aplica a CUP. Etecsa solo CUP; Clásica, Qvapay y TropiPay solo USD.
+anunciantes, precios de referencia con prima en compra y descuento en
+venta, límites min/max en fiat. Un solo método por oferta. La divisa es
+USD por Transferencia Bancaria, no una moneda aparte. PayPal no
+aplica a CUP. Recarga móvil solo CUP; Tarjeta prepago, Qvapay y
+Billetera digital solo USD.
 Las cantidades se abrevian con sensatez (1k en vez de 1000) y muestran
 el valor exacto al pasar el ratón solo donde abrevian.
 

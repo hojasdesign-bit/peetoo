@@ -66,10 +66,10 @@ export default function QvapayView() {
           <section className="swapped-info-card" aria-label="Comisiones y plazos">
             <h3 className="swapped-info-heading">Comisiones y plazos</h3>
             <p className="swapped-info-text">
-              Cada método tiene su propio formulario y su mínimo: tarjetas cubanas desde $1,
+              Cada método tiene su propio formulario y su mínimo: tarjetas locales desde $1,
               Zelle y efectivo desde $50, transferencias desde $100.
               Las claves del formulario son exactas: una de más o una de menos rechaza el retiro entero.
-              QvaPay cobra comisión por retiro según el método (1%–15%: CUP 10%, MLC 15%; Zelle $2 fijos hasta $100; efectivo $5 fijos por debajo de $100, más el cargo de zona). El widget la descuenta del estimado.
+              QvaPay cobra comisión por retiro según el método (1%–15%: moneda local 10%, divisa 15%; Zelle $2 fijos hasta $100; efectivo $5 fijos por debajo de $100, más el cargo de zona). El widget la descuenta del estimado. Los métodos y la moneda se personalizan según el país desde el que accedas.
             </p>
           </section>
         </div>
